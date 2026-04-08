@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XCR_NIGHTMARE Streamer Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ═══════════════════════════════════════════════
+       ROOT & RESET
+    ═══════════════════════════════════════════════ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --c-bg:       #03050d;
+      --c-surface:  #080c18;
+      --c-card:     #0c1120;
+      --c-border:   rgba(255,255,255,0.06);
+      --c-border-h: rgba(0,224,255,0.35);
+      --c-cyan:     #00e0ff;
+      --c-blue:     #1a6eff;
+      --c-mid:      #0ab4ff;
+      --c-text:     #dde4f5;
+      --c-muted:    #4d5a80;
+      --c-dim:      #2a3250;
+
+      --grad-primary:   linear-gradient(120deg, #00e0ff 0%, #0ab4ff 45%, #1a6eff 100%);
+      --grad-text:      linear-gradient(110deg, #00e0ff, #5eb8ff, #1a6eff);
+      --grad-card-glow: linear-gradient(135deg, rgba(0,224,255,0.06), rgba(26,110,255,0.04));
+
+      --shadow-glow:  0 0 40px rgba(0,224,255,0.12);
+      --shadow-card:  0 4px 30px rgba(0,0,0,0.5);
+      --radius-lg:    20px;
+      --radius-md:    14px;
+      --radius-sm:    8px;
+      --nav-h:        64px;
+
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body:    'Outfit', sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--c-bg);
+      color: var(--c-text);
+      font-family: var(--font-body);
+      font-weight: 400;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ═══════════════════════════════════════════════
+       CUSTOM CURSOR
+    ═══════════════════════════════════════════════ */
+    #cursor-dot,
+    #cursor-ring {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.3s;
+    }
+
+    #cursor-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--c-cyan);
+      box-shadow: 0 0 10px var(--c-cyan);
+    }
+
+    #cursor-ring {
+      width: 30px;
+      height: 30px;
+      border: 1.5px solid rgba(0,224,255,0.5);
+      transition: width 0.2s, height 0.2s, border-color 0.2s;
+    }
+
+    body:has(a:hover) #cursor-ring,
+    body:has(button:hover) #cursor-ring {
+      width: 44px;
+      height: 44px;
+      border-color: var(--c-cyan);
+    }
+
+    /* ═══════════════════════════════════════════════
+       BACKGROUND LAYERS
+    ═══════════════════════════════════════════════ */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Dot grid */
+    .bg-layer::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* Ambient orbs */
+    .bg-layer::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 50% at 15% 5%,  rgba(0,224,255,0.065) 0%, transparent 65%),
+        radial-gradient(ellipse 60% 45% at 85% 90%, rgba(26,110,255,0.075) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 50% 50%, rgba(10,180,255,0.03)  0%, transparent 70%);
+    }
+
+    /* Noise grain overlay */
+    .noise-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 180px;
+    }
+
+    body > *:not(.bg-layer):not(.noise-layer) {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ═══════════════════════════════════════════════
+       NAVIGATION
+    ═══════════════════════════════════════════════ */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      height: var(--nav-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(1.25rem, 5vw, 3.5rem);
+      background: rgba(3,5,13,0.8);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border-bottom: 1px solid var(--c-border);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .nav-brand-name {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      letter-spacing: 0.05em;
+      background: var(--grad-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+
+    .nav-brand-tag {
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--c-muted);
+      padding-bottom: 1px;
+    }
+
+    /* Sliding pill tab switcher */
+    .nav-tabs {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--c-surface);
+      border: 1px solid var(--c-border);
+      border-radius: 50px;
+      padding: 4px;
+      gap: 0;
+    }
+
+    .nav-tabs-slider {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      height: calc(100% - 8px);
+      background: var(--grad-primary);
+      border-radius: 50px;
+      transition: left 0.3s cubic-bezier(0.4,0,0.2,1), width 0.3s cubic-bezier(0.4,0,0.2,1);
+      box-shadow: 0 2px 20px rgba(0,224,255,0.3);
+      z-index: 0;
+    }
+
+    .nav-tab {
+      position: relative;
+      z-index: 1;
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 7px 24px;
+      border: none;
+      border-radius: 50px;
+      background: transparent;
+      color: var(--c-muted);
+      cursor: none;
+      white-space: nowrap;
+      transition: color 0.25s;
+    }
+
+    .nav-tab.active { color: #fff; }
+    .nav-tab:not(.active):hover { color: var(--c-text); }
+
+    /* Hamburger for mobile */
+    .nav-discord-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 8px 18px;
+      border-radius: 50px;
+      border: 1px solid rgba(0,224,255,0.3);
+      background: rgba(0,224,255,0.07);
+      color: var(--c-cyan);
+      cursor: none;
+      transition: all 0.2s;
+    }
+
+    .nav-discord-btn:hover {
+      background: rgba(0,224,255,0.14);
+      border-color: var(--c-cyan);
+      box-shadow: 0 0 20px rgba(0,224,255,0.2);
+    }
+
+    .nav-discord-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 540px) {
+      .nav-discord-btn { display: none; }
+      .nav-brand-tag { display: none; }
+    }
+
+    /* ═══════════════════════════════════════════════
+       TAB PANELS
+    ═══════════════════════════════════════════════ */
+    .tab-panel {
+      display: none;
+      animation: panelIn 0.45s cubic-bezier(0.22,1,0.36,1) both;
+    }
+
+    .tab-panel.active { display: block; }
+
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ═══════════════════════════════════════════════
+       HERO
+    ═══════════════════════════════════════════════ */
+    .hero {
+      min-height: calc(100vh - var(--nav-h));
+      display: grid;
+      place-items: center;
+      padding: clamp(3rem,8vw,6rem) clamp(1.25rem,5vw,3.5rem);
+      text-align: center;
+    }
+
+    .hero-inner {
+      max-width: 880px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(1.4rem, 2.5vw, 2rem);
+    }
+
+    /* Live badge */
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--c-cyan);
+      border: 1px solid rgba(0,224,255,0.22);
+      background: rgba(0,224,255,0.06);
+      border-radius: 50px;
+      padding: 7px 18px 7px 13px;
+      animation: fadeInDown 0.6s 0.1s both;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: #00ff94;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #00ff94, 0 0 16px rgba(0,255,148,0.4);
+      animation: blink 2.5s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* Main title */
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(3.2rem, 11vw, 9.5rem);
+      line-height: 0.92;
+      letter-spacing: 0.02em;
+      animation: fadeInUp 0.7s 0.15s both;
+    }
+
+    .hero-title .line-1 {
+      display: block;
+      background: var(--grad-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-title .line-2 {
+      display: block;
+      color: var(--c-text);
+      font-size: clamp(2rem, 6vw, 5.5rem);
+      margin-top: 0.08em;
+    }
+
+    .hero-title .line-3 {
+      display: block;
+      font-family: var(--font-body);
+      font-size: clamp(0.85rem, 1.6vw, 1.1rem);
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      color: var(--c-muted);
+      line-height: 1.6;
+      margin-top: 1.2rem;
+      font-style: normal;
+    }
+
+    /* CTA row */
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      animation: fadeInUp 0.7s 0.3s both;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.88rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border-radius: 50px;
+      padding: 14px 34px;
+      border: none;
+      cursor: none;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .btn svg { width: 17px; height: 17px; fill: currentColor; flex-shrink: 0; }
+
+    .btn-primary {
+      background: var(--grad-primary);
+      color: #fff;
+      box-shadow: 0 4px 28px rgba(0,224,255,0.28);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 44px rgba(0,224,255,0.4);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--c-text);
+      border: 1px solid var(--c-border);
+    }
+
+    .btn-outline:hover {
+      border-color: rgba(0,224,255,0.4);
+      color: var(--c-cyan);
+      background: rgba(0,224,255,0.05);
+      transform: translateY(-3px);
+    }
+
+    /* Metric strip */
+    .metric-strip {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fadeInUp 0.7s 0.45s both;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 28px;
+    }
+
+    .metric-val {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      letter-spacing: 0.04em;
+      background: var(--grad-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+
+    .metric-label {
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--c-muted);
+      margin-top: 4px;
+    }
+
+    .metric-sep {
+      width: 1px;
+      height: 32px;
+      background: var(--c-border);
+      align-self: center;
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ═══════════════════════════════════════════════
+       SECTION LAYOUT
+    ═══════════════════════════════════════════════ */
+    .section-wrap {
+      padding: clamp(3rem,6vw,5rem) clamp(1.25rem,5vw,3.5rem);
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    .rule {
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, var(--c-border) 20%, var(--c-border) 80%, transparent 100%);
+      margin: 0 clamp(1.25rem,5vw,3.5rem);
+    }
+
+    /* ═══════════════════════════════════════════════
+       ABOUT SECTION
+    ═══════════════════════════════════════════════ */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: clamp(1.5rem,3vw,3rem);
+      align-items: start;
+    }
+
+    @media (max-width: 700px) {
+      .about-grid { grid-template-columns: 1fr; }
+    }
+
+    .about-label {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--c-cyan);
+      margin-bottom: 12px;
+    }
+
+    .about-heading {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4.5vw, 3.5rem);
+      line-height: 1;
+      letter-spacing: 0.03em;
+      margin-bottom: 1.2rem;
+    }
+
+    .about-body {
+      font-size: 0.95rem;
+      font-weight: 300;
+      color: var(--c-muted);
+      line-height: 1.8;
+      max-width: 380px;
+    }
+
+    /* Feature list */
+    .feature-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 18px 22px;
+      background: var(--c-card);
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius-md);
+      transition: border-color 0.2s, transform 0.2s, background 0.2s;
+    }
+
+    .feature-item:hover {
+      border-color: var(--c-border-h);
+      transform: translateX(5px);
+      background: linear-gradient(120deg, rgba(0,224,255,0.04), transparent);
+    }
+
+    .feature-icon {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+      background: rgba(0,224,255,0.08);
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .feature-text h4 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .feature-text p {
+      font-size: 0.8rem;
+      color: var(--c-muted);
+      line-height: 1.6;
+    }
+
+    /* ═══════════════════════════════════════════════
+       STREAMERS TAB HEADER
+    ═══════════════════════════════════════════════ */
+    .streamers-header {
+      padding: clamp(2.5rem,5vw,4rem) clamp(1.25rem,5vw,3.5rem) 0;
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    .streamers-header .page-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--c-muted);
+      margin-bottom: 10px;
+    }
+
+    .streamers-header .page-label::before {
+      content: '';
+      display: block;
+      width: 20px;
+      height: 1px;
+      background: var(--c-dim);
+    }
+
+    .streamers-header h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.2rem,6vw,4.5rem);
+      letter-spacing: 0.04em;
+      line-height: 1;
+      margin-bottom: 0.6rem;
+    }
+
+    .streamers-header p {
+      font-size: 0.92rem;
+      font-weight: 300;
+      color: var(--c-muted);
+      max-width: 480px;
+    }
+
+    /* ═══════════════════════════════════════════════
+       TWO-BLOCK GRID
+    ═══════════════════════════════════════════════ */
+    .blocks-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      padding: clamp(1.5rem,3vw,2.5rem) clamp(1.25rem,5vw,3.5rem) clamp(3rem,6vw,5rem);
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 680px) {
+      .blocks-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Block panel */
+    .block-panel {
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius-lg);
+      background: var(--c-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .block-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--c-border);
+      gap: 10px;
+    }
+
+    .block-panel-head h2 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      letter-spacing: 0.06em;
+    }
+
+    .pill {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 4px 13px;
+      border-radius: 50px;
+    }
+
+    .pill-cyan {
+      background: rgba(0,224,255,0.1);
+      color: var(--c-cyan);
+      border: 1px solid rgba(0,224,255,0.22);
+    }
+
+    .pill-blue {
+      background: rgba(26,110,255,0.1);
+      color: #6fa8ff;
+      border: 1px solid rgba(26,110,255,0.25);
+    }
+
+    .block-panel-body { padding: 12px; flex: 1; }
+
+    /* ─── STREAMER CARDS ─── */
+    .s-card {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 11px 12px;
+      border-radius: 11px;
+      cursor: none;
+      transition: background 0.2s, transform 0.18s;
+    }
+
+    .s-card:hover {
+      background: rgba(255,255,255,0.045);
+      transform: translateX(4px);
+    }
+
+    .s-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      letter-spacing: 0.03em;
+      color: #fff;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .s-avatar.online::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 11px;
+      height: 11px;
+      background: #00ff94;
+      border: 2px solid var(--c-card);
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(0,255,148,0.7);
+    }
+
+    .s-info { flex: 1; min-width: 0; }
+
+    .s-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .s-meta {
+      font-size: 0.73rem;
+      color: var(--c-muted);
+      margin-top: 2px;
+    }
+
+    .s-arrow {
+      font-size: 0.8rem;
+      color: var(--c-dim);
+      transition: color 0.2s;
+      flex-shrink: 0;
+    }
+
+    .s-card:hover .s-arrow { color: var(--c-cyan); }
+
+    /* ─── COMING SOON ─── */
+    .coming-soon-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(2rem,5vw,3.5rem) 1.5rem;
+      gap: 18px;
+      text-align: center;
+      flex: 1;
+    }
+
+    .cs-emblem {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      border: 1px solid rgba(26,110,255,0.2);
+      background: rgba(26,110,255,0.07);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+    }
+
+    .cs-title {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      letter-spacing: 0.06em;
+      background: var(--grad-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .cs-sub {
+      font-size: 0.82rem;
+      color: var(--c-muted);
+      max-width: 200px;
+      line-height: 1.7;
+    }
+
+    .cs-progress {
+      width: 80px;
+      height: 3px;
+      background: var(--c-surface);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .cs-progress-fill {
+      height: 100%;
+      width: 35%;
+      background: var(--grad-primary);
+      border-radius: 99px;
+      animation: progress-pulse 3s ease-in-out infinite;
+    }
+
+    @keyframes progress-pulse {
+      0%, 100% { width: 30%; }
+      50%       { width: 60%; }
+    }
+
+    .cs-link {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #6fa8ff;
+      border-bottom: 1px dashed rgba(111,168,255,0.35);
+      padding-bottom: 2px;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .cs-link:hover {
+      color: var(--c-cyan);
+      border-color: rgba(0,224,255,0.5);
+    }
+
+    /* ═══════════════════════════════════════════════
+       FOOTER
+    ═══════════════════════════════════════════════ */
+    footer {
+      padding: 2rem clamp(1.25rem,5vw,3.5rem);
+      border-top: 1px solid var(--c-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-brand {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      letter-spacing: 0.07em;
+      background: var(--grad-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      opacity: 0.4;
+    }
+
+    .footer-credit {
+      font-size: 0.7rem;
+      color: var(--c-muted);
+      opacity: 0.4;
+      letter-spacing: 0.08em;
+    }
+
+    /* ═══════════════════════════════════════════════
+       SCROLLBAR
+    ═══════════════════════════════════════════════ */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--c-bg); }
+    ::-webkit-scrollbar-thumb { background: var(--c-card); border-radius: 99px; }
+  </style>
+</head>
+<body>
+
+  <!-- Background layers -->
+  <div class="bg-layer" aria-hidden="true"></div>
+  <div class="noise-layer" aria-hidden="true"></div>
+
+  <!-- Custom cursor -->
+  <div id="cursor-dot" aria-hidden="true"></div>
+  <div id="cursor-ring" aria-hidden="true"></div>
+
+  <!-- ═══ NAV ════════════════════════════════════════════════ -->
+  <nav aria-label="Main navigation">
+    <div class="nav-brand">
+      <span class="nav-brand-name">XCR_NIGHTMARE</span>
+      <span class="nav-brand-tag">Streamer Hub</span>
+    </div>
+
+    <div class="nav-tabs" role="tablist" aria-label="Page sections">
+      <div class="nav-tabs-slider" id="navSlider"></div>
+      <button class="nav-tab active" data-target="home" role="tab" aria-selected="true">Home</button>
+      <button class="nav-tab" data-target="streamers" role="tab" aria-selected="false">Streamers</button>
+    </div>
+
+    <a href="https://discord.gg/G3E7QNmdMy" target="_blank" rel="noopener noreferrer" class="nav-discord-btn" aria-label="Join Discord">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.317 4.492c-1.53-.69-3.17-1.2-4.885-1.49a.075.075 0 0 0-.079.036c-.21.369-.444.85-.608 1.23a18.566 18.566 0 0 0-5.487 0 12.36 12.36 0 0 0-.617-1.23A.077.077 0 0 0 8.562 3c-1.714.29-3.354.8-4.885 1.491a.07.07 0 0 0-.032.027C.533 9.093-.32 13.555.099 17.961a.08.08 0 0 0 .031.055 20.03 20.03 0 0 0 5.993 2.98.078.078 0 0 0 .084-.026c.462-.62.874-1.275 1.226-1.963.021-.04.001-.088-.041-.104a13.201 13.201 0 0 1-1.872-.878.075.075 0 0 1-.008-.125c.126-.093.252-.19.372-.287a.075.075 0 0 1 .078-.01c3.927 1.764 8.18 1.764 12.061 0a.075.075 0 0 1 .079.009c.12.098.245.195.372.288a.075.075 0 0 1-.006.125c-.598.344-1.22.635-1.873.877a.075.075 0 0 0-.041.105c.36.687.772 1.341 1.225 1.962a.077.077 0 0 0 .084.028 19.963 19.963 0 0 0 6.002-2.981.076.076 0 0 0 .032-.054c.5-5.094-.838-9.52-3.549-13.442a.06.06 0 0 0-.031-.028z"/></svg>
+      Discord
+    </a>
+  </nav>
+
+  <!-- ═══ HOME TAB ════════════════════════════════════════════ -->
+  <div id="panel-home" class="tab-panel active" role="tabpanel">
+
+    <!-- Hero -->
+    <section class="hero" aria-label="Hero section">
+      <div class="hero-inner">
+
+        <span class="live-badge">
+          <span class="live-dot"></span>
+          Community Live Now
+        </span>
+
+        <h1 class="hero-title">
+          <span class="line-1">XCR_NIGHTMARE</span>
+          <span class="line-2">Streamer Hub</span>
+          <em class="line-3">A place where streamers connect, grow, and build together.</em>
+        </h1>
+
+        <div class="hero-cta">
+          <a href="https://discord.gg/G3E7QNmdMy" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.317 4.492c-1.53-.69-3.17-1.2-4.885-1.49a.075.075 0 0 0-.079.036c-.21.369-.444.85-.608 1.23a18.566 18.566 0 0 0-5.487 0 12.36 12.36 0 0 0-.617-1.23A.077.077 0 0 0 8.562 3c-1.714.29-3.354.8-4.885 1.491a.07.07 0 0 0-.032.027C.533 9.093-.32 13.555.099 17.961a.08.08 0 0 0 .031.055 20.03 20.03 0 0 0 5.993 2.98.078.078 0 0 0 .084-.026c.462-.62.874-1.275 1.226-1.963.021-.04.001-.088-.041-.104a13.201 13.201 0 0 1-1.872-.878.075.075 0 0 1-.008-.125c.126-.093.252-.19.372-.287a.075.075 0 0 1 .078-.01c3.927 1.764 8.18 1.764 12.061 0a.075.075 0 0 1 .079.009c.12.098.245.195.372.288a.075.075 0 0 1-.006.125c-.598.344-1.22.635-1.873.877a.075.075 0 0 0-.041.105c.36.687.772 1.341 1.225 1.962a.077.077 0 0 0 .084.028 19.963 19.963 0 0 0 6.002-2.981.076.076 0 0 0 .032-.054c.5-5.094-.838-9.52-3.549-13.442a.06.06 0 0 0-.031-.028z"/></svg>
+            Join Our Discord
+          </a>
+          <button class="btn btn-outline" onclick="switchTab('streamers')">
+            Meet the Streamers ↗
+          </button>
+        </div>
+
+        <div class="metric-strip" aria-label="Community highlights">
+          <div class="metric">
+            <span class="metric-val">Free</span>
+            <span class="metric-label">Always Free</span>
+          </div>
+          <div class="metric-sep"></div>
+          <div class="metric-val" style="display:none"></div>
+          <div class="metric">
+            <span class="metric-val">All</span>
+            <span class="metric-label">Platforms</span>
+          </div>
+          <div class="metric-sep"></div>
+          <div class="metric">
+            <span class="metric-val">24/7</span>
+            <span class="metric-label">Active Chat</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="rule"></div>
+
+    <!-- About -->
+    <div class="section-wrap">
+      <div class="about-grid">
+
+        <div>
+          <span class="about-label">What Is This?</span>
+          <h2 class="about-heading">Built By Streamers. For Streamers.</h2>
+          <p class="about-body">
+            XCR_NIGHTMARE Streamer Hub is an open Discord community where creators of
+            all sizes come to share, collab, and grow. Follower count doesn't matter
+            here, your passion does. Whether you're on Twitch, YouTube, Kick, or TikTok,
+            this is your home base.
+          </p>
+        </div>
+
+        <div class="feature-list">
+          <div class="feature-item">
+            <div class="feature-icon">🎮</div>
+            <div class="feature-text">
+              <h4>All Platforms Welcome</h4>
+              <p>Twitch, YouTube, Kick, TikTok Live. Wherever you stream, you have a seat at the table.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">📣</div>
+            <div class="feature-text">
+              <h4>No Gatekeeping Self Promo</h4>
+              <p>Drop your links, share your clips and milestones. Real support from real people in the community.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">🤝</div>
+            <div class="feature-text">
+              <h4>Collab & Network</h4>
+              <p>Find creators to raid, host, and partner with. Growing together always beats grinding alone.</p>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">💬</div>
+            <div class="feature-text">
+              <h4>Active, Real Community</h4>
+              <p>Stream tips, game chat, tech help. This isn't a ghost server. People actually show up here.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /home panel -->
+
+  <!-- ═══ STREAMERS TAB ════════════════════════════════════════ -->
+  <div id="panel-streamers" class="tab-panel" role="tabpanel">
+
+    <div class="streamers-header">
+      <p class="page-label">Our People</p>
+      <h1>The XCR Roster</h1>
+      <p>Community members who keep the hub alive. Click any card to find them.</p>
+    </div>
+
+    <div class="blocks-grid">
+
+      <!-- Block 1: Featured Streamers -->
+      <div class="block-panel">
+        <div class="block-panel-head">
+          <h2>Featured Streamers</h2>
+          <span class="pill pill-cyan">Active</span>
+        </div>
+        <div class="block-panel-body">
+
+          <a href="https://discord.gg/G3E7QNmdMy" target="_blank" rel="noopener noreferrer" class="s-card">
+            <div class="s-avatar online" style="background:linear-gradient(135deg,#00e0ff,#1a6eff)">XN</div>
+            <div class="s-info">
+              <div class="s-name">XCR_Nightmare</div>
+              <div class="s-meta">Subscribers: ???</div>
+            </div>
+            <span class="s-arrow">↗</span>
+          </a>
+
+          <a href="https://discord.gg/G3E7QNmdMy" target="_blank" rel="noopener noreferrer" class="s-card">
+            <div class="s-avatar" style="background:linear-gradient(135deg,#7c4dff,#448aff)">P1</div>
+            <div class="s-info">
+              <div class="s-name">Placeholder_One</div>
+              <div class="s-meta">Subscribers: ???</div>
+            </div>
+            <span class="s-arrow">↗</span>
+          </a>
+
+          <a href="https://discord.gg/G3E7QNmdMy" target="_blank" rel="noopener noreferrer" class="s-card">
+            <div class="s-avatar" style="background:linear-gradient(135deg,#00bcd4,#00897b)">P2</div>
+            <div class="s-info">
+              <div class="s-name">Placeholder_Two</div>
+              <div class="s-meta">Subscribers: ???</div>
+            </div>
+            <span class="s-arrow">↗</span>
+          </a>
+
+          <a href="https://discord.gg/G3E7QNmdMy" target="_blank" rel="noopener noreferrer" class="s-card">
+            <div class="s-avatar" style="background:linear-gradient(135deg,#ff6d00,#e53935)">P3</div>
+            <div class="s-info">
+              <div class="s-name">Placeholder_Three</div>
+              <div class="s-meta">Subscribers: ???</div>
+            </div>
+            <span class="s-arrow">↗</span>
+          </a>
+
+          <a href="https://discord.gg/G3E7QNmdMy" target="_blank" rel="noopener noreferrer" class="s-card">
+            <div class="s-avatar" style="background:linear-gradient(135deg,#43a047,#00c853)">P4</div>
+            <div class="s-info">
+              <div class="s-name">Placeholder_Four</div>
+              <div class="s-meta">Subscribers: ???</div>
+            </div>
+            <span class="s-arrow">↗</span>
+          </a>
+
+          <a href="https://discord.gg/G3E7QNmdMy" target="_blank" rel="noopener noreferrer" class="s-card">
+            <div class="s-avatar" style="background:linear-gradient(135deg,#f06292,#ce93d8)">P5</div>
+            <div class="s-info">
+              <div class="s-name">Placeholder_Five</div>
+              <div class="s-meta">Subscribers: ???</div>
+            </div>
+            <span class="s-arrow">↗</span>
+          </a>
+
+        </div>
+      </div>
+
+      <!-- Block 2: Staff Team -->
+      <div class="block-panel">
+        <div class="block-panel-head">
+          <h2>Staff Team</h2>
+          <span class="pill pill-blue">Coming Soon</span>
+        </div>
+        <div class="block-panel-body" style="display:flex; flex-direction:column;">
+          <div class="coming-soon-wrap">
+            <div class="cs-emblem">🛡️</div>
+            <div class="cs-title">Coming Soon</div>
+            <p class="cs-sub">Staff team profiles are being set up and will appear here as the community grows.</p>
+            <div class="cs-progress">
+              <div class="cs-progress-fill"></div>
+            </div>
+            <p style="font-size:0.75rem; color:var(--c-muted);">
+              Want to join the staff?
+            </p>
+            <a href="https://discord.gg/G3E7QNmdMy" target="_blank" rel="noopener noreferrer" class="cs-link">
+              Apply in Discord ↗
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /blocks-grid -->
+  </div><!-- /streamers panel -->
+
+  <!-- ═══ FOOTER ══════════════════════════════════════════════ -->
+  <footer>
+    <span class="footer-brand">XCR_NIGHTMARE</span>
+    <span class="footer-credit">Made by Jim Bob</span>
+  </footer>
+
+  <!-- ═══ JAVASCRIPT ══════════════════════════════════════════ -->
+  <script>
+    /* ─── Custom Cursor ─── */
+    const dot  = document.getElementById('cursor-dot');
+    const ring = document.getElementById('cursor-ring');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX;
+      my = e.clientY;
+      dot.style.left  = mx + 'px';
+      dot.style.top   = my + 'px';
+    });
+
+    (function animateRing() {
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px';
+      ring.style.top  = ry + 'px';
+      requestAnimationFrame(animateRing);
+    })();
+
+    /* ─── Tab Switcher ─── */
+    const tabs    = document.querySelectorAll('.nav-tab');
+    const panels  = document.querySelectorAll('.tab-panel');
+    const slider  = document.getElementById('navSlider');
+
+    function positionSlider(btn) {
+      const tabsRect = btn.closest('.nav-tabs').getBoundingClientRect();
+      const btnRect  = btn.getBoundingClientRect();
+      slider.style.left  = (btnRect.left - tabsRect.left) + 'px';
+      slider.style.width = btnRect.width + 'px';
+    }
+
+    function switchTab(targetId) {
+      tabs.forEach(t => {
+        const isTarget = t.dataset.target === targetId;
+        t.classList.toggle('active', isTarget);
+        t.setAttribute('aria-selected', String(isTarget));
+        if (isTarget) positionSlider(t);
+      });
+
+      panels.forEach(p => {
+        p.classList.toggle('active', p.id === 'panel-' + targetId);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => switchTab(tab.dataset.target));
+    });
+
+    /* Set initial slider position */
+    const activeTab = document.querySelector('.nav-tab.active');
+    if (activeTab) positionSlider(activeTab);
+
+    /* Reposition on resize */
+    window.addEventListener('resize', () => {
+      const a = document.querySelector('.nav-tab.active');
+      if (a) positionSlider(a);
+    });
+
+    /* ─── Hide cursor on mobile (touch) ─── */
+    window.addEventListener('touchstart', () => {
+      dot.style.display  = 'none';
+      ring.style.display = 'none';
+    }, { once: true });
+  </script>
+
+</body>
+</html>
